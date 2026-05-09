@@ -5,6 +5,14 @@ on:
     branches: [main]
   pull_request:
 
+# Prisma 7's prisma.config.ts uses `env("DATABASE_URL")` which throws at
+# read time when the variable is missing. `prisma generate` (run by our
+# postinstall hook and again at build time) doesn't actually connect, so
+# a placeholder URL is fine. Production deploys must override with a
+# real URL via the deploy environment.
+env:
+  DATABASE_URL: postgresql://placeholder:placeholder@localhost:5432/placeholder?schema=public
+
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -29,5 +37,3 @@ jobs:
       - run: pnpm typecheck
 
       - run: pnpm build
-        env:
-          DATABASE_URL: postgresql://placeholder:placeholder@localhost:5432/placeholder?schema=public
