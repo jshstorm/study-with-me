@@ -1,6 +1,7 @@
 import { Users } from "lucide-react";
 import Link from "next/link";
 
+import { Avatar } from "@/components/ui/avatar";
 import { progressOf } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
@@ -14,19 +15,23 @@ export type PlanCardPlan = {
   visibility: PlanVisibility;
   sourcePlanId?: string | null;
   items: { status: ItemStatus }[];
+  user?: { handle: string | null; nickname: string | null; image: string | null };
   _count?: { clones: number };
 };
 
 export function PlanCard({
   plan,
   showVisibility = false,
+  showAuthor = false,
 }: {
   plan: PlanCardPlan;
   showVisibility?: boolean;
+  showAuthor?: boolean;
 }) {
   const progress = progressOf(plan.items);
   const done = plan.items.filter((i) => i.status === "DONE").length;
   const cloneCount = plan._count?.clones ?? 0;
+  const author = showAuthor ? plan.user : undefined;
 
   return (
     <Link
@@ -36,9 +41,19 @@ export function PlanCard({
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-muted-foreground">
-          {formatShortDate(plan.date)}
-        </span>
+        {author ? (
+          <span className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
+            <Avatar src={author.image} name={author.nickname ?? author.handle} size={18} />
+            <span className="truncate font-medium text-foreground">
+              {author.nickname ?? author.handle}
+            </span>
+            <span className="truncate">@{author.handle ?? "unknown"}</span>
+          </span>
+        ) : (
+          <span className="text-xs font-medium text-muted-foreground">
+            {formatShortDate(plan.date)}
+          </span>
+        )}
         <div className="flex items-center gap-1.5">
           {plan.sourcePlanId ? (
             <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] uppercase tracking-wide text-primary">
@@ -52,6 +67,11 @@ export function PlanCard({
           ) : null}
         </div>
       </div>
+      {author ? (
+        <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+          {formatShortDate(plan.date)}
+        </span>
+      ) : null}
       <p className="text-sm font-medium leading-snug">{plan.title?.trim() || "오늘의 plan"}</p>
       <div className="flex items-center gap-2">
         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
