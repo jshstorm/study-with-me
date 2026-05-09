@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { auth } from "@/auth";
+import { FollowButton } from "@/components/follow-button";
 import { PlanCard } from "@/components/plan/plan-card";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,20 @@ export default async function ProfilePage({ params }: { params: Promise<{ handle
 
   const session = await auth();
   const isMe = session?.user?.id === profile.id;
+  const viewerId = session?.user?.id;
+
+  // Is the viewer already following this profile?
+  const isFollowing =
+    viewerId && !isMe
+      ? Boolean(
+          await db.follow.findUnique({
+            where: {
+              followerId_followingId: { followerId: viewerId, followingId: profile.id },
+            },
+            select: { followerId: true },
+          }),
+        )
+      : false;
 
   // Owners see their private plans too; visitors only see PUBLIC.
   const plans = await db.plan.findMany({
@@ -67,14 +82,20 @@ export default async function ProfilePage({ params }: { params: Promise<{ handle
               <dt>plan</dt>
               <dd className="font-medium text-foreground">{profile._count.plans}</dd>
             </div>
-            <div className="flex gap-1">
+            <Link
+              href={`/u/${profile.handle}/followers`}
+              className="flex gap-1 hover:text-foreground"
+            >
               <dt>팔로워</dt>
               <dd className="font-medium text-foreground">{profile._count.followedBy}</dd>
-            </div>
-            <div className="flex gap-1">
+            </Link>
+            <Link
+              href={`/u/${profile.handle}/following`}
+              className="flex gap-1 hover:text-foreground"
+            >
               <dt>팔로잉</dt>
               <dd className="font-medium text-foreground">{profile._count.following}</dd>
-            </div>
+            </Link>
           </dl>
         </div>
         <div className="flex gap-2">
@@ -82,9 +103,11 @@ export default async function ProfilePage({ params }: { params: Promise<{ handle
             <Button render={<Link href="/plan/new" />} size="sm">
               오늘의 plan
             </Button>
+          ) : viewerId ? (
+            <FollowButton targetUserId={profile.id} initiallyFollowing={isFollowing} />
           ) : (
-            <Button size="sm" disabled>
-              팔로우 (Phase 4)
+            <Button render={<Link href={`/login?callbackUrl=/u/${profile.handle}`} />} size="sm">
+              로그인하고 팔로우
             </Button>
           )}
         </div>
