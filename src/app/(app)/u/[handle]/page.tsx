@@ -99,11 +99,16 @@ export default async function ProfilePage({ params }: { params: Promise<{ handle
             </Link>
           </dl>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-col items-end gap-2">
           {isMe ? (
-            <Button render={<Link href="/plan/new" />} size="sm">
-              오늘의 plan
-            </Button>
+            <>
+              <Button render={<Link href="/plan/new" />} size="sm">
+                오늘의 plan
+              </Button>
+              <Button render={<Link href="/settings/profile" />} size="sm" variant="outline">
+                프로필 편집
+              </Button>
+            </>
           ) : viewerId ? (
             <FollowButton targetUserId={profile.id} initiallyFollowing={isFollowing} />
           ) : (
