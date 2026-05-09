@@ -42,7 +42,9 @@ export default async function ProfilePage({ params }: { params: Promise<{ handle
       title: true,
       date: true,
       visibility: true,
+      sourcePlanId: true,
       items: { select: { status: true } },
+      _count: { select: { clones: true } },
     },
   });
 

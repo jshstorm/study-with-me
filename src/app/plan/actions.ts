@@ -89,6 +89,69 @@ export async function deletePlan(planId: string): Promise<void> {
   redirect("/me");
 }
 
+/**
+ * "Follow" / "이 plan 따라하기": copies a public plan's items into a fresh
+ * plan owned by the viewer for the given date (defaults to today). All item
+ * statuses reset to PENDING. The new plan stores `sourcePlanId` so we can
+ * show attribution and count followers on the original.
+ */
+export async function clonePlan(
+  sourcePlanId: string,
+  targetDateIso?: string,
+): Promise<ActionResult> {
+  const viewer = await requireUser();
+
+  const source = await db.plan.findUnique({
+    where: { id: sourcePlanId },
+    include: { items: { orderBy: { order: "asc" } } },
+  });
+  if (!source) return { ok: false, error: "원본 plan을 찾을 수 없어요." };
+  if (source.userId === viewer.id) {
+    return { ok: false, error: "자기 plan은 따라할 수 없어요." };
+  }
+  if (source.visibility !== "PUBLIC") {
+    return { ok: false, error: "비공개 plan은 따라할 수 없어요." };
+  }
+
+  const date = startOfDay(targetDateIso || undefined);
+
+  const conflict = await db.plan.findUnique({
+    where: { userId_date: { userId: viewer.id, date } },
+    select: { id: true },
+  });
+  if (conflict) {
+    return {
+      ok: false,
+      error: "선택한 날짜에 이미 plan이 있어요. 먼저 정리하거나 다른 날짜를 골라주세요.",
+    };
+  }
+
+  const newPlan = await db.plan.create({
+    data: {
+      userId: viewer.id,
+      date,
+      title: source.title,
+      visibility: "PUBLIC",
+      sourcePlanId: source.id,
+      items: {
+        create: source.items.map((item) => ({
+          order: item.order,
+          title: item.title,
+          subjectTag: item.subjectTag,
+          estimatedMin: item.estimatedMin,
+          // status defaults to PENDING; completedAt left null
+        })),
+      },
+    },
+    select: { id: true, userId: true },
+  });
+
+  revalidatePlanViews(newPlan, viewer.handle);
+  // Also bump the source plan view since its clone count changed.
+  revalidatePath(`/plan/${source.id}`);
+  redirect(`/plan/${newPlan.id}`);
+}
+
 // ─── PlanItem ────────────────────────────────────────────────────────────────
 
 export async function addItem(planId: string, formData: FormData): Promise<ActionResult> {

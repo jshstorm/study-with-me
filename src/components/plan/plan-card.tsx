@@ -1,3 +1,4 @@
+import { Users } from "lucide-react";
 import Link from "next/link";
 
 import { progressOf } from "@/lib/plans";
@@ -11,7 +12,9 @@ export type PlanCardPlan = {
   title: string | null;
   date: Date;
   visibility: PlanVisibility;
+  sourcePlanId?: string | null;
   items: { status: ItemStatus }[];
+  _count?: { clones: number };
 };
 
 export function PlanCard({
@@ -23,6 +26,7 @@ export function PlanCard({
 }) {
   const progress = progressOf(plan.items);
   const done = plan.items.filter((i) => i.status === "DONE").length;
+  const cloneCount = plan._count?.clones ?? 0;
 
   return (
     <Link
@@ -35,11 +39,18 @@ export function PlanCard({
         <span className="text-xs font-medium text-muted-foreground">
           {formatShortDate(plan.date)}
         </span>
-        {showVisibility && plan.visibility === "PRIVATE" ? (
-          <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
-            비공개
-          </span>
-        ) : null}
+        <div className="flex items-center gap-1.5">
+          {plan.sourcePlanId ? (
+            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] uppercase tracking-wide text-primary">
+              따라하기
+            </span>
+          ) : null}
+          {showVisibility && plan.visibility === "PRIVATE" ? (
+            <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
+              비공개
+            </span>
+          ) : null}
+        </div>
       </div>
       <p className="text-sm font-medium leading-snug">{plan.title?.trim() || "오늘의 plan"}</p>
       <div className="flex items-center gap-2">
@@ -52,6 +63,12 @@ export function PlanCard({
         <span className="text-xs tabular-nums text-muted-foreground">
           {done}/{plan.items.length}
         </span>
+        {cloneCount > 0 ? (
+          <span className="flex items-center gap-0.5 text-xs text-muted-foreground">
+            <Users className="size-3" />
+            {cloneCount}
+          </span>
+        ) : null}
       </div>
     </Link>
   );
