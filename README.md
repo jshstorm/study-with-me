@@ -15,3 +15,26 @@
 - **MVP 범위**: 핵심 기능 (To-do 공유 / 따라하기 / 진행률 / Follow). DM과 게시물은 v2.
 - **플랫폼**: 웹 우선, 모바일 반응형
 - **수익 모델**: MVP 단계에서는 보류, 사용자 확보 우선
+
+## 로컬 개발 시작하기
+
+```bash
+# 1. Postgres 띄우기 (Docker 필요)
+pnpm db:up
+
+# 2. 환경변수 설정 — .env.example 보고 채우기
+cp .env.example .env
+pnpm dlx auth secret           # AUTH_SECRET 자동 생성
+# Google OAuth 자격증명은 https://console.cloud.google.com/apis/credentials 에서 발급
+
+# 3. 마이그레이션
+pnpm db:migrate
+
+# 4. 개발 서버
+pnpm dev
+```
+
+## 개발 진행 상황
+- **Phase 0**: 스캐폴딩 (Next.js 16 + Prisma 7 + shadcn/base-nova) ✅
+- **Phase 1**: 계정/프로필 (Auth.js + Google OAuth + onboarding) ✅
+- **Phase 2~6**: [docs/ROADMAP.md](docs/ROADMAP.md) 참고
