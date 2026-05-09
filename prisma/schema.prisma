@@ -1,0 +1,80 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  handle    String   @unique
+  nickname  String
+  bio       String?
+  avatarUrl String?
+  createdAt DateTime @default(now())
+
+  plans       Plan[]
+  followedBy  Follow[] @relation("Following")
+  following   Follow[] @relation("Follower")
+}
+
+model Follow {
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  follower  User @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("Following", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, followingId])
+  @@index([followingId])
+}
+
+model Plan {
+  id           String         @id @default(cuid())
+  userId       String
+  date         DateTime       @db.Date
+  title        String?
+  visibility   PlanVisibility @default(PUBLIC)
+  sourcePlanId String?
+  createdAt    DateTime       @default(now())
+
+  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  source Plan?      @relation("Clones", fields: [sourcePlanId], references: [id])
+  clones Plan[]     @relation("Clones")
+  items  PlanItem[]
+
+  @@unique([userId, date])
+  @@index([date])
+  @@index([sourcePlanId])
+}
+
+enum PlanVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+model PlanItem {
+  id           String     @id @default(cuid())
+  planId       String
+  order        Int
+  title        String
+  subjectTag   String?
+  estimatedMin Int?
+  status       ItemStatus @default(PENDING)
+  completedAt  DateTime?
+
+  plan Plan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([planId, order])
+}
+
+enum ItemStatus {
+  PENDING
+  IN_PROGRESS
+  DONE
+  MISSED
+}
