@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { AddItemForm } from "@/components/plan/add-item-form";
 import { CloneButton } from "@/components/plan/clone-button";
+import { CommentSection } from "@/components/plan/comment-section";
 import { PlanHeader } from "@/components/plan/plan-header";
 import { PlanItemRow } from "@/components/plan/plan-item-row";
 import { Avatar } from "@/components/ui/avatar";
@@ -135,6 +136,8 @@ export default async function PlanDetailPage({ params }: { params: Promise<{ id:
       )}
 
       {isOwner ? <AddItemForm planId={plan.id} /> : null}
+
+      <CommentSection planId={plan.id} viewerId={viewer?.id ?? null} planOwnerId={plan.userId} />
     </div>
   );
 }

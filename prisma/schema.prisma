@@ -23,6 +23,7 @@ model User {
   accounts   Account[]
   sessions   Session[]
   plans      Plan[]
+  comments   Comment[]
   followedBy Follow[]  @relation("Following")
   following  Follow[]  @relation("Follower")
 }
@@ -90,10 +91,11 @@ model Plan {
   sourcePlanId String?
   createdAt    DateTime       @default(now())
 
-  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  source Plan?      @relation("Clones", fields: [sourcePlanId], references: [id])
-  clones Plan[]     @relation("Clones")
-  items  PlanItem[]
+  user     User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  source   Plan?      @relation("Clones", fields: [sourcePlanId], references: [id])
+  clones   Plan[]     @relation("Clones")
+  items    PlanItem[]
+  comments Comment[]
 
   @@unique([userId, date])
   @@index([date])
@@ -125,4 +127,18 @@ enum ItemStatus {
   IN_PROGRESS
   DONE
   MISSED
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  planId    String
+  userId    String
+  content   String
+  createdAt DateTime @default(now())
+
+  plan Plan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([planId, createdAt])
+  @@index([userId])
 }
