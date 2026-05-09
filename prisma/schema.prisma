@@ -119,9 +119,23 @@ model PlanItem {
   status       ItemStatus @default(PENDING)
   completedAt  DateTime?
 
-  plan Plan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  plan   Plan        @relation(fields: [planId], references: [id], onDelete: Cascade)
+  photos ItemPhoto[]
 
   @@index([planId, order])
+}
+
+model ItemPhoto {
+  id        String   @id @default(cuid())
+  itemId    String
+  url       String   // public URL served by storage driver
+  caption   String?  // free-form (e.g. "전", "후", "결과")
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  item PlanItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([itemId, order])
 }
 
 enum ItemStatus {

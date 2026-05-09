@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { createNotification } from "@/lib/notifications";
 import { loadOwnedItem, loadOwnedPlan, startOfDay } from "@/lib/plans";
 import { requireUser } from "@/lib/session";
+import { storage, StorageError } from "@/lib/storage";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -266,5 +267,61 @@ export async function moveItem(itemId: string, direction: "up" | "down"): Promis
   ]);
 
   revalidatePlanViews({ id: item.planId, userId: viewer.id }, viewer.handle);
+  return { ok: true };
+}
+
+// ─── ItemPhoto ───────────────────────────────────────────────────────────────
+
+const PHOTO_CAPTION_MAX = 40;
+const PHOTO_PER_ITEM_MAX = 6;
+
+export async function addItemPhoto(itemId: string, formData: FormData): Promise<ActionResult> {
+  const viewer = await requireUser();
+  const item = await loadOwnedItem(itemId, viewer.id);
+
+  const file = formData.get("photo");
+  if (!(file instanceof File) || file.size === 0) {
+    return { ok: false, error: "사진 파일을 골라주세요." };
+  }
+  const caption = trim(formData.get("caption"), PHOTO_CAPTION_MAX) || null;
+
+  const existing = await db.itemPhoto.count({ where: { itemId } });
+  if (existing >= PHOTO_PER_ITEM_MAX) {
+    return { ok: false, error: `사진은 항목당 최대 ${PHOTO_PER_ITEM_MAX}장까지 올릴 수 있어요.` };
+  }
+
+  try {
+    const stored = await storage.putImage({ folder: viewer.id, file });
+    await db.itemPhoto.create({
+      data: { itemId, url: stored.url, caption, order: existing },
+    });
+    revalidatePlanViews({ id: item.planId, userId: viewer.id }, viewer.handle);
+    return { ok: true };
+  } catch (err) {
+    if (err instanceof StorageError) {
+      return { ok: false, error: err.message };
+    }
+    throw err;
+  }
+}
+
+export async function deleteItemPhoto(photoId: string): Promise<ActionResult> {
+  const viewer = await requireUser();
+  const photo = await db.itemPhoto.findUnique({
+    where: { id: photoId },
+    select: {
+      id: true,
+      url: true,
+      item: { select: { planId: true, plan: { select: { userId: true } } } },
+    },
+  });
+  if (!photo) return { ok: false, error: "사진을 찾을 수 없어요." };
+  if (photo.item.plan.userId !== viewer.id) {
+    return { ok: false, error: "권한이 없어요." };
+  }
+
+  await db.itemPhoto.delete({ where: { id: photoId } });
+  await storage.deleteByUrl(photo.url);
+  revalidatePlanViews({ id: photo.item.planId, userId: viewer.id }, viewer.handle);
   return { ok: true };
 }

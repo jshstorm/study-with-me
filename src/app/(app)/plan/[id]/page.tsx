@@ -20,7 +20,15 @@ export default async function PlanDetailPage({ params }: { params: Promise<{ id:
     where: { id },
     include: {
       user: { select: { id: true, handle: true, nickname: true, image: true } },
-      items: { orderBy: { order: "asc" } },
+      items: {
+        orderBy: { order: "asc" },
+        include: {
+          photos: {
+            orderBy: { order: "asc" },
+            select: { id: true, url: true, caption: true },
+          },
+        },
+      },
       source: {
         select: {
           id: true,

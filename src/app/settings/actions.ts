@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
+import { storage, StorageError } from "@/lib/storage";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -31,7 +32,59 @@ export async function updateProfile(formData: FormData): Promise<ActionResult> {
 
   revalidatePath(`/u/${viewer.handle}`);
   revalidatePath("/me");
-  // Header avatar caption uses session, but other pages reading from DB
-  // will pick up the new nickname on next request.
+  return { ok: true };
+}
+
+/**
+ * Replaces the viewer's avatar with the uploaded file. The previous image
+ * is deleted only if it was hosted by our local storage driver — leaving
+ * Google OAuth URLs alone.
+ */
+export async function updateAvatar(formData: FormData): Promise<ActionResult> {
+  const viewer = await requireUser();
+  const file = formData.get("avatar");
+  if (!(file instanceof File) || file.size === 0) {
+    return { ok: false, error: "사진 파일을 골라주세요." };
+  }
+
+  try {
+    const stored = await storage.putImage({ folder: viewer.id, file });
+    const previous = await db.user.findUnique({
+      where: { id: viewer.id },
+      select: { image: true },
+    });
+    await db.user.update({
+      where: { id: viewer.id },
+      data: { image: stored.url },
+    });
+    if (previous?.image && previous.image !== stored.url) {
+      await storage.deleteByUrl(previous.image);
+    }
+    revalidatePath(`/u/${viewer.handle}`);
+    revalidatePath("/me");
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (err) {
+    if (err instanceof StorageError) {
+      return { ok: false, error: err.message };
+    }
+    throw err;
+  }
+}
+
+/** Resets to "no avatar" — UI then renders the initial fallback. */
+export async function removeAvatar(): Promise<ActionResult> {
+  const viewer = await requireUser();
+  const previous = await db.user.findUnique({
+    where: { id: viewer.id },
+    select: { image: true },
+  });
+  await db.user.update({ where: { id: viewer.id }, data: { image: null } });
+  if (previous?.image) {
+    await storage.deleteByUrl(previous.image);
+  }
+  revalidatePath(`/u/${viewer.handle}`);
+  revalidatePath("/me");
+  revalidatePath("/", "layout");
   return { ok: true };
 }

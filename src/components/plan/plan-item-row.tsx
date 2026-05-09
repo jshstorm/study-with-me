@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp, Pencil, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
 
 import { deleteItem, moveItem, toggleItem, updateItem } from "@/app/plan/actions";
+import { ItemPhotoGallery, type ItemPhotoView } from "@/components/plan/item-photo-gallery";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,6 +18,7 @@ export type PlanItemRowItem = {
   subjectTag: string | null;
   estimatedMin: number | null;
   status: ItemStatus;
+  photos: ItemPhotoView[];
 };
 
 export function PlanItemRow({
@@ -132,7 +134,7 @@ export function PlanItemRow({
         ) : null}
       </button>
 
-      <div className="flex flex-1 flex-col gap-0.5">
+      <div className="flex flex-1 flex-col gap-1.5">
         <p className={cn("text-sm leading-snug", done && "text-muted-foreground line-through")}>
           {item.title}
         </p>
@@ -144,6 +146,7 @@ export function PlanItemRow({
             {item.estimatedMin ? <span>{item.estimatedMin}분</span> : null}
           </div>
         ) : null}
+        <ItemPhotoGallery itemId={item.id} photos={item.photos} canEdit={canEdit} />
       </div>
 
       {canEdit ? (
