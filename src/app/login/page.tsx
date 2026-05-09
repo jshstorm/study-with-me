@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { signIn, auth } from "@/auth";
 import { Button } from "@/components/ui/button";
 
+import { DevLoginForm } from "./dev-login-form";
+
 export default async function LoginPage({
   searchParams,
 }: {
@@ -14,6 +16,8 @@ export default async function LoginPage({
     redirect(session.user.handle ? "/feed" : "/onboarding");
   }
   const { callbackUrl } = await searchParams;
+  const isDev = process.env.NODE_ENV === "development";
+  const hasGoogle = Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
 
   return (
     <div className="flex min-h-screen flex-1 items-center justify-center px-6">
@@ -28,16 +32,37 @@ export default async function LoginPage({
           </p>
         </div>
 
-        <form
-          action={async () => {
-            "use server";
-            await signIn("google", { redirectTo: callbackUrl ?? "/feed" });
-          }}
-        >
-          <Button type="submit" size="lg" className="w-full">
-            Google로 계속하기
-          </Button>
-        </form>
+        {hasGoogle ? (
+          <form
+            action={async () => {
+              "use server";
+              await signIn("google", { redirectTo: callbackUrl ?? "/feed" });
+            }}
+          >
+            <Button type="submit" size="lg" className="w-full">
+              Google로 계속하기
+            </Button>
+          </form>
+        ) : (
+          <p className="rounded-md border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
+            Google 로그인이 아직 설정되지 않았어요. <code>AUTH_GOOGLE_ID</code> /{" "}
+            <code>AUTH_GOOGLE_SECRET</code>를 <code>.env</code>에 채워주세요.
+          </p>
+        )}
+
+        {isDev ? (
+          <>
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-border" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-background px-2 text-muted-foreground">또는</span>
+              </div>
+            </div>
+            <DevLoginForm />
+          </>
+        ) : null}
 
         <p className="text-center text-xs text-muted-foreground">
           계속 진행하면{" "}
