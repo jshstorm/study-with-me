@@ -1,12 +1,15 @@
+import { Bell } from "lucide-react";
 import Link from "next/link";
 
 import { signOut } from "@/auth";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { unreadNotificationCount } from "@/lib/notifications";
 import { getViewer } from "@/lib/session";
 
 export async function Header() {
   const viewer = await getViewer();
+  const unread = viewer ? await unreadNotificationCount(viewer.id) : 0;
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur">
@@ -39,6 +42,18 @@ export async function Header() {
               >
                 오늘의 plan
               </Button>
+              <Link
+                href="/notifications"
+                className="relative flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+                aria-label={unread > 0 ? `읽지 않은 알림 ${unread}개` : "알림"}
+              >
+                <Bell className="size-5" />
+                {unread > 0 ? (
+                  <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-medium leading-none text-destructive-foreground tabular-nums">
+                    {unread > 99 ? "99+" : unread}
+                  </span>
+                ) : null}
+              </Link>
               <Link
                 href="/me"
                 className="flex items-center gap-2 rounded-full p-1 hover:bg-muted"

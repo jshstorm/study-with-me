@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { db } from "@/lib/db";
+import { createNotification } from "@/lib/notifications";
 import { requireUser } from "@/lib/session";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -28,10 +29,20 @@ export async function followUser(targetUserId: string): Promise<ActionResult> {
   if (!target) return { ok: false, error: "사용자를 찾을 수 없어요." };
 
   // upsert via createMany skipDuplicates so concurrent clicks don't 500.
-  await db.follow.createMany({
+  const result = await db.follow.createMany({
     data: { followerId: viewer.id, followingId: target.id },
     skipDuplicates: true,
   });
+
+  // Only notify on the first follow (skip when the row already existed —
+  // user re-clicking shouldn't spam the bell).
+  if (result.count > 0) {
+    await createNotification({
+      userId: target.id,
+      actorId: viewer.id,
+      type: "FOLLOW",
+    });
+  }
 
   await revalidateFollowViews(target.handle, viewer.handle);
   return { ok: true };

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { db } from "@/lib/db";
+import { createNotification } from "@/lib/notifications";
 import { requireUser } from "@/lib/session";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -26,8 +27,18 @@ export async function addComment(planId: string, formData: FormData): Promise<Ac
     return { ok: false, error: "비공개 plan에는 댓글을 달 수 없어요." };
   }
 
-  await db.comment.create({
+  const created = await db.comment.create({
     data: { planId, userId: viewer.id, content },
+    select: { id: true },
+  });
+
+  // Notify the plan owner that someone commented on their plan.
+  await createNotification({
+    userId: plan.userId,
+    actorId: viewer.id,
+    type: "COMMENT",
+    planId,
+    commentId: created.id,
   });
 
   revalidatePath(`/plan/${planId}`);

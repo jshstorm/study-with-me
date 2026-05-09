@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { db } from "@/lib/db";
+import { createNotification } from "@/lib/notifications";
 import { loadOwnedItem, loadOwnedPlan, startOfDay } from "@/lib/plans";
 import { requireUser } from "@/lib/session";
 
@@ -144,6 +145,14 @@ export async function clonePlan(
       },
     },
     select: { id: true, userId: true },
+  });
+
+  // Notify the source plan's owner that someone is following their plan.
+  await createNotification({
+    userId: source.userId,
+    actorId: viewer.id,
+    type: "CLONE",
+    planId: source.id,
   });
 
   revalidatePlanViews(newPlan, viewer.handle);
