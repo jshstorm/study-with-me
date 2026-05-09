@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { FollowButton } from "@/components/follow-button";
 import { PlanCard } from "@/components/plan/plan-card";
+import { ProfileStats } from "@/components/profile-stats";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { db } from "@/lib/db";
@@ -112,6 +113,8 @@ export default async function ProfilePage({ params }: { params: Promise<{ handle
           )}
         </div>
       </header>
+
+      <ProfileStats userId={profile.id} includePrivate={isMe} />
 
       <section className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between">
