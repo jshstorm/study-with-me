@@ -44,12 +44,22 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  render,
+  nativeButton,
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+  // base-ui v1.4 warns when render swaps the underlying element (e.g.
+  // <Link/>) but nativeButton is left at its true default. We default to
+  // false whenever a custom render is provided so callsites don't need
+  // to repeat `nativeButton={false}` everywhere.
+  const resolvedNativeButton = render ? (nativeButton ?? false) : nativeButton;
+
   return (
     <ButtonPrimitive
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
+      render={render}
+      nativeButton={resolvedNativeButton}
       {...props}
     />
   );
