@@ -32,6 +32,13 @@ export async function Header() {
         <div className="flex items-center gap-2">
           {viewer ? (
             <>
+              <Button
+                render={<Link href="/plan/new" />}
+                size="sm"
+                className="hidden sm:inline-flex"
+              >
+                오늘의 plan
+              </Button>
               <Link
                 href="/me"
                 className="flex items-center gap-2 rounded-full p-1 hover:bg-muted"

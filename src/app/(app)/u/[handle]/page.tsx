@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { auth } from "@/auth";
+import { PlanCard } from "@/components/plan/plan-card";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { db } from "@/lib/db";
@@ -22,12 +24,27 @@ export default async function ProfilePage({ params }: { params: Promise<{ handle
     },
   });
 
-  if (!profile) {
-    notFound();
-  }
+  if (!profile) notFound();
 
   const session = await auth();
   const isMe = session?.user?.id === profile.id;
+
+  // Owners see their private plans too; visitors only see PUBLIC.
+  const plans = await db.plan.findMany({
+    where: {
+      userId: profile.id,
+      ...(isMe ? {} : { visibility: "PUBLIC" as const }),
+    },
+    orderBy: { date: "desc" },
+    take: 20,
+    select: {
+      id: true,
+      title: true,
+      date: true,
+      visibility: true,
+      items: { select: { status: true } },
+    },
+  });
 
   return (
     <div className="flex flex-col gap-6">
@@ -41,7 +58,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ handle
           {profile.bio ? (
             <p className="text-sm text-foreground/90">{profile.bio}</p>
           ) : (
-            <p className="text-sm text-muted-foreground italic">아직 소개가 없어요.</p>
+            <p className="text-sm italic text-muted-foreground">아직 소개가 없어요.</p>
           )}
           <dl className="mt-2 flex gap-4 text-sm text-muted-foreground">
             <div className="flex gap-1">
@@ -60,8 +77,8 @@ export default async function ProfilePage({ params }: { params: Promise<{ handle
         </div>
         <div className="flex gap-2">
           {isMe ? (
-            <Button variant="outline" size="sm" disabled>
-              프로필 편집 (Phase 1.5)
+            <Button render={<Link href="/plan/new" />} size="sm">
+              오늘의 plan
             </Button>
           ) : (
             <Button size="sm" disabled>
@@ -71,11 +88,35 @@ export default async function ProfilePage({ params }: { params: Promise<{ handle
         </div>
       </header>
 
-      <section className="flex flex-col gap-2">
-        <h2 className="text-sm font-medium text-muted-foreground">최근 plan</h2>
-        <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-          아직 공개된 plan이 없어요. (Phase 2~3에서 채워집니다.)
+      <section className="flex flex-col gap-3">
+        <div className="flex items-baseline justify-between">
+          <h2 className="text-sm font-medium text-muted-foreground">
+            {isMe ? "내 plan" : "공개된 plan"}
+          </h2>
+          <span className="text-xs text-muted-foreground">최근 {plans.length}개</span>
         </div>
+        {plans.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+            {isMe ? (
+              <>
+                아직 만든 plan이 없어요.{" "}
+                <Link href="/plan/new" className="font-medium text-primary underline">
+                  첫 plan 만들기
+                </Link>
+              </>
+            ) : (
+              "아직 공개된 plan이 없어요."
+            )}
+          </div>
+        ) : (
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {plans.map((plan) => (
+              <li key={plan.id}>
+                <PlanCard plan={plan} showVisibility={isMe} />
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   );

@@ -1,0 +1,66 @@
+import Link from "next/link";
+
+import { progressOf } from "@/lib/plans";
+import { cn } from "@/lib/utils";
+
+type PlanVisibility = "PUBLIC" | "PRIVATE";
+type ItemStatus = "PENDING" | "IN_PROGRESS" | "DONE" | "MISSED";
+
+export type PlanCardPlan = {
+  id: string;
+  title: string | null;
+  date: Date;
+  visibility: PlanVisibility;
+  items: { status: ItemStatus }[];
+};
+
+export function PlanCard({
+  plan,
+  showVisibility = false,
+}: {
+  plan: PlanCardPlan;
+  showVisibility?: boolean;
+}) {
+  const progress = progressOf(plan.items);
+  const done = plan.items.filter((i) => i.status === "DONE").length;
+
+  return (
+    <Link
+      href={`/plan/${plan.id}`}
+      className={cn(
+        "flex flex-col gap-2 rounded-xl border border-border bg-card p-3 transition-colors hover:bg-muted",
+      )}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-medium text-muted-foreground">
+          {formatShortDate(plan.date)}
+        </span>
+        {showVisibility && plan.visibility === "PRIVATE" ? (
+          <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
+            비공개
+          </span>
+        ) : null}
+      </div>
+      <p className="text-sm font-medium leading-snug">{plan.title?.trim() || "오늘의 plan"}</p>
+      <div className="flex items-center gap-2">
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+          <div
+            className="h-full bg-primary transition-[width] duration-300"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+        <span className="text-xs tabular-nums text-muted-foreground">
+          {done}/{plan.items.length}
+        </span>
+      </div>
+    </Link>
+  );
+}
+
+function formatShortDate(date: Date): string {
+  const m = date.getUTCMonth() + 1;
+  const d = date.getUTCDate();
+  const days = ["일", "월", "화", "수", "목", "금", "토"];
+  const dow = days[date.getUTCDay()];
+  return `${m}월 ${d}일 (${dow})`;
+}
